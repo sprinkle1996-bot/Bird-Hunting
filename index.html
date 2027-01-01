@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bird Hunting</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="A 3D bird hunting game for desktop and mobile browsers. Pick a region, a shotgun, a load and a dog.">
+<meta name="theme-color" content="#14201b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bird Hunting">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="menu">
+<canvas id="view" aria-label="Game view"></canvas>
+
+<div id="boot"><p>Loading the truck</p></div>
+
+<main id="menu" hidden>
+  <header class="top">
+    <h1>Bird Hunting</h1>
+    <nav><button class="ghost" data-act="log">Logbook</button><button class="ghost" data-act="settings">Settings</button></nav>
+  </header>
+  <section class="sheet" id="sheet">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="body" id="panel"></div>
+    <footer><p id="summary"></p><button class="go" id="go">Start hunt</button></footer>
+  </section>
+</main>
+
+<div id="hud" hidden>
+  <div class="hud-top">
+    <div id="bag"></div>
+    <canvas id="compass" width="520" height="68" aria-hidden="true"></canvas>
+    <div class="right"><div id="clock"><b id="left">6:00</b><span id="score">0</span></div><button id="pause" aria-label="Pause"><i></i><i></i></button></div>
+  </div>
+  <div id="feed" aria-live="polite"></div>
+  <div id="banner"><b></b><span></span></div>
+  <div id="bead"></div><div id="leadring"></div>
+  <div id="ammo"></div>
+  <div id="touch">
+    <div id="stick"><i></i></div>
+    <button id="b-dog">Dog</button><button id="b-call">Call</button><button id="b-rel">Reload</button><button id="b-fire" aria-label="Fire"><span></span></button>
+  </div>
+  <div id="hint"></div>
+</div>
+
+<div id="modal" hidden><div class="card" role="dialog" aria-modal="true"></div></div>
+
+<script src="src/data.js"></script>
+<script src="src/ballistics.js"></script>
+<script src="src/gl.js"></script>
+<script src="src/models.js"></script>
+<script src="src/world.js"></script>
+<script src="src/render.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/dog.js"></script>
+<script src="src/game.js"></script>
+<script src="src/ui.js"></script>
+</body>
+</html>
