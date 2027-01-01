@@ -52,13 +52,15 @@ Bag limits are set for a six-minute hunt. They are not real regulations.
 | | Desktop | Touch |
 |---|---|---|
 | Walk | WASD or arrows, Shift to hurry | Left thumb |
-| Look | Mouse | Drag the right side |
+| Look | Mouse | Drag the right side, or turn on Tilt to aim |
 | Fire | Click or Space | Fire button (keep dragging to swing) |
 | Focus | Hold right-click | Automatic |
 | Reload | R | Reload button |
 | Dog | F | Dog button: Cast, Flush or Fetch |
 | Call ducks or geese | C | Call button |
 | Pause | Esc | Pause button |
+
+**Tilt to aim** is an on/off switch on the Region tab and in Settings, shown on touch devices. Turn and tilt the phone to swing the gun; dragging still works. iPhones ask for motion access the first time. Browsers only share motion data with `https` pages, so tilt works on GitHub Pages but not over a plain `http` address on your Wi-Fi.
 
 Relaxed slows the birds and shows where to aim. Field helps a little. Purist uses full flight speeds with no help.
 
@@ -77,4 +79,5 @@ Plain JavaScript with no dependencies. Every model, texture and sound is generat
 | `src/dog.js` | Dog behaviour and animation |
 | `src/game.js` | Player, bird flight, shooting, scoring |
 | `src/audio.js` | Synthesised sound |
+| `src/tilt.js` | Tilt aiming |
 | `src/ui.js` | Menus, HUD, input |

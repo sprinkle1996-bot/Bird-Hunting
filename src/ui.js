@@ -5,7 +5,7 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const touchDev = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window && navigator.maxTouchPoints > 0;
   let save = {}; try { save = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* storage may be blocked */ }
-  const cfg = Object.assign({ quality: 'auto', vol: .8, sens: 1, invert: false }, save.cfg), log = save.log || {}, best = save.best || {}, names = save.names || {};
+  const cfg = Object.assign({ quality: 'auto', vol: .8, sens: 1, invert: false, tilt: false, tiltSens: 1.6 }, save.cfg), log = save.log || {}, best = save.best || {}, names = save.names || {};
   const set = Object.assign({ region: 'dakota', time: 'dawn', level: touchDev ? 'relaxed' : 'field', gun: 'pump', dog: 'gsp', ammo: { gauge: '12', load: 1, shot: 'lead', size: '5', choke: 'mod' } }, save.set);
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify({ cfg, log, best, names, set })); } catch (e) { /* play on without saving */ } };
   const region = () => BH.REGIONS.find(r => r.id === set.region), gun = () => BH.GUNS.find(g => g.id === set.gun);
@@ -31,7 +31,7 @@
   function pRegion(p, r) {
     p.append(el('h2', '', r.hunt), el('p', 'lede', r.line)); const L = el('div', 'list');
     for (const q of BH.REGIONS) { const b = el('button', 'opt'), i = el('i'); i.style.background = `linear-gradient(${css(q.zen)}, ${css(q.hor)} 56%, ${q.grass.heather ? q.grass.c1 : q.water !== undefined ? '#6c6a6c' : q.soil[1]} 57%, ${q.water !== undefined ? '#3e4344' : q.grass.c0})`; const d = el('div'); d.append(el('b', '', q.name), el('span', '', q.place + '. ' + q.birds.map(x => BH.SPECIES[x[0]].short).join(', '))); b.append(i, d); b.setAttribute('aria-pressed', String(q.id === r.id)); b.onclick = () => { if (q.id === set.region) return; BH.audio.tick(); set.region = q.id; applyDefaults(q); load(); renderMenu(true); }; L.append(b); }
-    p.append(L, h3('Light'), chips(BH.TIMES.map(t => [t.id, t.name]), set.time, v => { set.time = v; load(); renderMenu(true); }), h3('Difficulty', BH.LEVELS[set.level].line), chips(Object.entries(BH.LEVELS).map(([k, v]) => [k, v.name]), set.level, v => { set.level = v; renderMenu(true); }));
+    p.append(L, h3('Light'), chips(BH.TIMES.map(t => [t.id, t.name]), set.time, v => { set.time = v; load(); renderMenu(true); }), h3('Difficulty', BH.LEVELS[set.level].line), chips(Object.entries(BH.LEVELS).map(([k, v]) => [k, v.name]), set.level, v => { set.level = v; renderMenu(true); })); if (touchDev) p.append(...tiltRow(() => step === 'region' && $('#modal').hidden && game.state === 'menu' && renderMenu(true)));
   }
   function pGun(p, r, g, A) {
     p.append(el('h2', '', g.name), el('p', 'lede', g.blurb), h3('Gauge', 'Bore ' + BH.GAUGES[A.gauge].bore.toFixed(3).replace(/^0/, '') + ' in'), chips(g.gauges.map(k => [k, BH.GAUGES[k].name, { hull: BH.GAUGES[k].hull }]), A.gauge, v => { A.gauge = v; A.load = Math.min(1, BH.GAUGES[v].loads.length - 1); game.setGun(set.gun, v); renderMenu(true); }));
@@ -52,6 +52,12 @@
     const f = el('input', 'field'); f.value = names[set.dog] || D.name; f.maxLength = 14; f.setAttribute('aria-label', 'Dog name'); f.autocomplete = 'off'; f.oninput = () => { const v = f.value.trim(); if (v && v !== D.name) names[set.dog] = v; else delete names[set.dog]; p.querySelector('h2').textContent = v || D.name; store(); }; p.append(h3('Name'), f);
   }
   function load() { game.setRegion(region(), set.time); validate(); game.setGun(set.gun, set.ammo.gauge); game.menu.dog = null; if (step === 'dog') game.setMenuDog(set.dog); game.menu.cut = true; }
+  /* Off/On switch for tilt aiming, shared by the Region tab and Settings */
+  function tiltRow(redraw) {
+    const T = BH.tilt, out = [h3('Tilt to aim', cfg.tilt ? 'Turn and tilt the phone. Dragging still works.' : 'Aim by moving the phone'), chips([[false, 'Off'], [true, 'On']], cfg.tilt, v => { if (v) turnOnTilt(redraw); else { T.disable(); cfg.tilt = false; } store(); redraw(); })];
+    if (T.msg && T.status !== 'on') { const m = el('p', 'verdict' + (T.status === 'waiting' ? '' : ' warn'), T.msg); m.setAttribute('role', 'status'); out.push(m); } return out;
+  }
+  function turnOnTilt(redraw) { cfg.tilt = true; return BH.tilt.enable(st => { if (st === 'none' || st === 'denied') { cfg.tilt = false; store(); if (game.state === 'hunt') ui.feed(BH.tilt.msg, 'note'); } if (st !== 'off' && redraw) redraw(); }); }
   /* shifts the 3D view so its centre sits in the part of the screen the sheet leaves free */
   ui.safe = () => { const s = $('#sheet').getBoundingClientRect(), W = innerWidth, H = innerHeight; if (s.width >= W - 2) return [0, (H - s.top) / H]; return [s.right / W, 0]; };
 
@@ -61,14 +67,14 @@
   const acts = (...a) => { const d = el('div', 'acts'); for (const [t, f, main] of a) { const b = el('button', main ? 'go' : 'chip', t); b.onclick = f; d.append(b); } return d; };
   function settings(done) {
     modal(c => { c.append(el('h2', '', 'Settings')); const vol = el('input'), sen = el('input'); for (const [i, v, mn, mx] of [[vol, cfg.vol, 0, 1], [sen, cfg.sens, .3, 2.2]]) { i.type = 'range'; i.min = mn; i.max = mx; i.step = .05; i.value = v; } vol.setAttribute('aria-label', 'Sound volume'); sen.setAttribute('aria-label', 'Look sensitivity'); vol.oninput = () => { cfg.vol = +vol.value; BH.audio.setVol(cfg.vol); store(); }; sen.oninput = () => { cfg.sens = +sen.value; store(); };
-      const q = el('div'), inv = el('div'), dq = () => { q.replaceChildren(chips([['auto', 'Automatic'], ['low', 'Low'], ['med', 'Medium'], ['high', 'High']], cfg.quality, v => { cfg.quality = v; quality(); store(); dq(); })); inv.replaceChildren(chips([[false, 'Normal'], [true, 'Inverted']], cfg.invert, v => { cfg.invert = v; store(); dq(); })); }; dq();
-      c.append(h3('Sound'), vol, h3('Look sensitivity'), sen, h3('Up and down look'), inv, h3('Graphics', 'Automatic lowers detail if the game runs slowly'), q, acts(['Done', () => (done || closeModal)(), true])); });
+      const q = el('div'), inv = el('div'), tl = el('div'), dq = () => { if (!tl.isConnected && tl.childNodes.length) return; if (touchDev) { tl.replaceChildren(...tiltRow(dq)); if (cfg.tilt) { const ts = el('input'); ts.type = 'range'; ts.min = .5; ts.max = 3.5; ts.step = .1; ts.value = cfg.tiltSens; ts.setAttribute('aria-label', 'Tilt sensitivity'); ts.oninput = () => { cfg.tiltSens = +ts.value; store(); }; tl.append(h3('Tilt sensitivity'), ts); } } q.replaceChildren(chips([['auto', 'Automatic'], ['low', 'Low'], ['med', 'Medium'], ['high', 'High']], cfg.quality, v => { cfg.quality = v; quality(); store(); dq(); })); inv.replaceChildren(chips([[false, 'Normal'], [true, 'Inverted']], cfg.invert, v => { cfg.invert = v; store(); dq(); })); }; dq();
+      c.append(h3('Sound'), vol, tl, h3(touchDev ? 'Drag sensitivity' : 'Look sensitivity'), sen, h3('Up and down look'), inv, h3('Graphics', 'Automatic lowers detail if the game runs slowly'), q, acts(['Done', () => (done || closeModal)(), true])); });
   }
   function logbook() { modal(c => { c.append(el('h2', '', 'Logbook'), el('p', '', Object.keys(log).length ? 'Every bird you have brought home.' : 'Nothing here yet. Birds you take will be listed with your longest shot.')); const t = el('table'); t.innerHTML = '<tr><th>Bird</th><th class="num" style="text-align:right">Taken</th><th>Longest</th></tr>'; for (const k in BH.SPECIES) { const S = BH.SPECIES[k]; if (S.protected) continue; const e = log[k], tr = el('tr', e ? '' : 'none'); tr.append(el('td', '', S.name), el('td', 'num', e ? String(e.n) : '–'), el('td', '', e ? Math.round(e.far) + ' yd' : '–')); t.append(tr); } c.append(t, acts(['Close', closeModal, true])); }); }
   ui.logKill = (sp, yd) => { const e = log[sp] = log[sp] || { n: 0, far: 0 }; e.n++; e.far = Math.max(e.far, yd); store(); };
   function pause() { if (game.state !== 'hunt') return; game.state = 'pause'; if (document.pointerLockElement) document.exitPointerLock(); BH.audio.suspend(); modal(c => { c.append(el('h2', '', 'Paused'), el('p', '', controls())); c.append(acts(['Keep hunting', resume, true], ['Settings', () => { BH.audio.resume(); settings(() => { game.state = 'hunt'; pause(); }); }], ['End hunt', () => { closeModal(); BH.audio.resume(); game.state = 'hunt'; game.finish(); }])); }); }
-  function resume() { closeModal(); game.state = 'hunt'; clearInput(); BH.audio.resume(); lock(); }
-  const controls = () => touch ? 'Left thumb walks. Drag the right side to look. You can keep dragging from the Fire button to swing through a bird.' : 'WASD to walk, Shift to hurry. Mouse to look, click to fire, right-click to focus. R reloads, F works the dog' + (game.R.mode === 'decoy' ? ', C calls.' : '.');
+  function resume() { if (touch && cfg.tilt && BH.tilt.needed()) turnOnTilt(); closeModal(); game.state = 'hunt'; clearInput(); BH.audio.resume(); lock(); }
+  const controls = () => touch ? cfg.tilt ? 'Left thumb walks. Turn and tilt the phone to aim. Drag the right side for bigger turns.' : 'Left thumb walks. Drag the right side to look. You can keep dragging from the Fire button to swing through a bird.' : 'WASD to walk, Shift to hurry. Mouse to look, click to fire, right-click to focus. R reloads, F works the dog' + (game.R.mode === 'decoy' ? ', C calls.' : '.');
   ui.results = g => {
     if (document.pointerLockElement) document.exitPointerLock(); const s = g.stat, k = set.region, n = Object.values(s.bag).reduce((a, b) => a + b, 0), rec = s.score > (best[k] || 0); if (rec) best[k] = s.score; store(); $('#hud').hidden = true;
     modal(c => { c.append(el('h2', '', g.full ? 'Limit filled' : n ? 'Good day out' : 'Birds won today'), el('p', '', g.R.name + ', ' + g.R.place)); const t = el('div', 'total'); t.append(el('b', '', s.score.toLocaleString()), el('span', '', rec && s.score > 0 ? 'New best for this region' : 'Best here: ' + (best[k] || 0).toLocaleString())); c.append(t); const tb = el('table'), row = (a, b) => { const r = el('tr'); r.append(el('td', '', a), el('td', '', b)); tb.append(r); };
@@ -97,7 +103,8 @@
 
   /* ---------- input ---------- */
   const keys = {}, I = () => game.in; let locked = false;
-  const clearInput = () => { for (const k in keys) keys[k] = false; Object.assign(I(), { mx: 0, my: 0, lx: 0, ly: 0, fire: false, aim: false, run: false }); };
+  const clearInput = () => { for (const k in keys) keys[k] = false; Object.assign(I(), { mx: 0, my: 0, lx: 0, ly: 0, fire: false, aim: false, run: false }); BH.tilt.drop(); };
+  const tiltLook = dt => { if (!touch || !cfg.tilt || BH.tilt.status !== 'on') return; const [x, y] = BH.tilt.take(dt); I().lx += x * cfg.tiltSens; I().ly -= y * cfg.tiltSens * (cfg.invert ? -1 : 1); };
   const look = (dx, dy, k) => { I().lx += dx * k * cfg.sens; I().ly += dy * k * cfg.sens * (cfg.invert ? -1 : 1); };
   function lock() { if (touch) return; try { const p = $('#view').requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* embedded pages may refuse; dragging still works */ } }
   function bindInput() {
@@ -127,13 +134,14 @@
 
   /* ---------- boot ---------- */
   const quality = () => { rend.setQuality(cfg.quality === 'auto' ? (touchDev ? 'med' : 'high') : cfg.quality); };
-  function start() { BH.audio.start(); validate(); store(); ui.mouse = null; const s = JSON.parse(JSON.stringify(set)); s.dogName = names[set.dog]; if (touchDev) touch = true; game.startHunt(s); clearInput(); lock(); }
+  function start() { if (touchDev && cfg.tilt && BH.tilt.needed()) { BH.audio.start(); turnOnTilt().then(begin); } else begin(); }
+  function begin() { BH.audio.start(); validate(); store(); ui.mouse = null; const s = JSON.parse(JSON.stringify(set)); s.dogName = names[set.dog]; if (touchDev) touch = true; game.startHunt(s); clearInput(); lock(); }
   function fail(t, s) { const b = $('#boot'); b.className = ''; b.textContent = ''; b.append(el('p', '', t)); const p = el('p', '', s); p.style.cssText = 'font:15px/1.5 system-ui;color:#a9b6ab;margin-top:10px;max-width:36ch'; b.append(p); }
   function boot() {
     try { rend = new BH.Renderer($('#view')); } catch (e) { console.error(e); fail('This browser cannot run the game', 'Bird Hunting needs WebGL 2. Try the latest version of Safari, Chrome, Edge or Firefox, and check that hardware acceleration is on.'); return; }
     game = BH.game = new BH.Game(rend, ui); BH.audio.vol = cfg.vol; if (!BH.REGIONS.some(r => r.id === set.region)) set.region = 'dakota'; if (!gun()) applyDefaults(region()); quality(); load(); $('#menu').hidden = false; renderMenu(); bindInput(); $('#go').onclick = start; $('[data-act=log]').onclick = logbook; $('[data-act=settings]').onclick = () => settings();
     $('#view').addEventListener('webglcontextlost', e => { e.preventDefault(); fail('The graphics were interrupted', 'Reload the page to carry on. Your logbook is saved.'); });
-    let last = performance.now(); const loop = t => { requestAnimationFrame(loop); const ms = t - last; last = t; const dt = clamp(ms / 1000, .001, .05); if (document.hidden) return; if (game.state === 'hunt') { pollKeys(); game.update(dt); } else if (game.state === 'menu') game.updateMenu(dt); if (game.state !== 'pause' || ui.pausedDrawn !== innerWidth + innerHeight * 1e4) { game.draw(); ui.pausedDrawn = game.state === 'pause' ? innerWidth + innerHeight * 1e4 : 0; } if (ms < 250) game.pace(ms); };
+    let last = performance.now(); const loop = t => { requestAnimationFrame(loop); const ms = t - last; last = t; const dt = clamp(ms / 1000, .001, .05); if (document.hidden) return; if (game.state === 'hunt') { pollKeys(); tiltLook(dt); game.update(dt); } else if (game.state === 'menu') game.updateMenu(dt); if (game.state !== 'pause' || ui.pausedDrawn !== innerWidth + innerHeight * 1e4) { game.draw(); ui.pausedDrawn = game.state === 'pause' ? innerWidth + innerHeight * 1e4 : 0; } if (ms < 250) game.pace(ms); };
     requestAnimationFrame(t => { last = t; loop(t); $('#boot').classList.add('off'); setTimeout(() => $('#boot').hidden = true, 700); });
   }
   setTimeout(boot, 30);
