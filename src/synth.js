@@ -32,8 +32,6 @@
   A.whistle = ok(() => { const t = now(); for (const k of [0, .2]) { const o = tone(t + k, .15, 'sine', 2350, 2500, .2, .02), l = c.createOscillator(), g = c.createGain(); l.frequency.value = 38; g.gain.value = 110; l.connect(g); g.connect(o.frequency); l.start(t + k); l.stop(t + k + .3); noise(t + k, .13, 'bandpass', 2450, 2450, 7, .1, .02); } });
   A.bark = ok(p => { const t = now(), d = at(p, 9); for (const k of [0, .24]) { tone(t + k, .12, 'sawtooth', 420, 190, .3, .008, d); noise(t + k, .11, 'bandpass', 900, 500, 1.4, .45, .006, d); } });
   A.tick = ok(() => noise(now(), .018, 'bandpass', 2400, 2000, 3, .12, .001));
-  A.good = ok(() => { const t = now(); tone(t, .14, 'triangle', 523, 523, .09, .01); tone(t + .1, .22, 'triangle', 784, 784, .09, .01); });
-  A.bad = ok(() => { const t = now(); tone(t, .2, 'triangle', 220, 165, .16, .01); });
   /* reedy voices: a buzzy oscillator through two formants */
   function reed(t, dur, f0, f1, fm, peak, dst) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = c.createGain(); env(g, t, .018, peak, dur); for (const [f, q, v] of fm) { const b = c.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; const h = gain(v, g); o.connect(b); b.connect(h); } g.connect(dst); o.start(t); o.stop(t + dur + .1); }
   const V = {

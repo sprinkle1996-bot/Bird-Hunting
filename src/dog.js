@@ -39,7 +39,7 @@
         const c = this.covey; if (!c || c.state !== 'hidden') this.set('hunt'); else {
           const d = Math.hypot(c.p[0] - this.p[0], c.p[2] - this.p[2]); want = [c.p[0] + Math.sin(this.t * 3) * Math.min(1.6, d * .2), 0, c.p[2] + Math.cos(this.t * 2.6) * Math.min(1.6, d * .2)]; max = clamp(d * .7, 1.5, 4.2);
           if (!this.told) { this.told = 1; this.say(this.D.nick + ' is getting birdy'); }
-          if (this.job === 'point') { if (d < 4) { this.set('point'); this.told = 0; c.held = true; BH.audio.point(); g.banner(this.D.nick + ' is on point', 'Walk in, or tap Flush'); } }
+          if (this.job === 'point') { if (d < 4) { this.set('point'); this.told = 0; c.held = true; g.banner(this.D.nick + ' is on point', 'Walk in, or tap Flush'); } }
           else if (toP > 24) { want = null; } else if (d < 1.1) { this.told = 0; BH.audio.bark(this.p); g.flush(c); this.set('mark'); }
         }
       } else if (this.state === 'point') {
@@ -53,8 +53,7 @@
       if (tgt > 0 && this.pose.sit > .5) tgt = 0;
       this.sp = damp(this.sp, tgt, tgt > this.sp ? 4 : 8, dt); const ox = this.p[0], oz = this.p[2]; this.p[0] += Math.sin(this.yaw) * this.sp * dt; this.p[2] -= Math.cos(this.yaw) * this.sp * dt; w.push(this.p, .22);
       // a bell on the collar: you hear the dog work, and you hear it stop
-      const stride = Math.floor(this.ph / Math.PI); if (stride !== this.stride) { this.stride = stride; if (this.job !== 'retrieve' && this.sp > 1) BH.audio.bell(this.p, clamp(this.sp / 6, .4, 1)); else if (swim && this.sp > .5 && stride % 3 === 0) BH.audio.splash(this.p, .2); }
-      if (g.time > (this.voiceAt || 6)) { this.voiceAt = g.time + 9 + Math.random() * 12; if (toP < 5) { if (this.state === 'heel' && g.flocks.some(f => f.phase === 'circle' || f.phase === 'commit')) BH.audio.whine(this.p); else if (this.state !== 'point') BH.audio.pant(this.p); } }
+      const stride = Math.floor(this.ph / Math.PI); if (stride !== this.stride) { this.stride = stride; if (!swim && this.sp > 2 && stride % 7 === 0) BH.audio.brush(this.p); if (this.job !== 'retrieve' && this.sp > 1) BH.audio.bell(this.p, clamp(this.sp / 6, .4, 1)); else if (swim && this.sp > .5 && stride % 3 === 0) BH.audio.splash(this.p, .2); }
       const onStand = g.stand && Math.hypot(this.p[0] - g.stand[0], this.p[2] - g.stand[2]) < .5; let y = gy; if (wl !== undefined) y = swim ? wl - .44 : gy; if (onStand) y = g.stand[1];
       this.p[1] = damp(this.p[1], y, 12, dt); this.wet = damp(this.wet, deep > .1 && !onStand ? 1 : 0, deep > .1 ? 4 : .05, dt); this.ph += Math.hypot(this.p[0] - ox, this.p[2] - oz) * (this.sp > 4.5 ? 2.5 : 4.6) + (swim ? dt * 7 : 0);
       if (this.sp > 3 && Math.random() < dt * 9 && !swim) g.kick(this.p, deep > 0); if (swim && this.sp > .5 && g.time - (this.rt || 0) > .45) { this.rt = g.time; g.ripple(this.p[0], this.p[2], .5); }

@@ -71,20 +71,22 @@ Relaxed slows the birds and shows where to aim. Field helps a little. Purist use
 
 ## Sound
 
-Gunshots by gauge, each action's own clatter, footsteps by ground, wingbeats and calls by species, the dog, a backdrop for every region and five short pieces of music. Pointing and flushing dogs wear a bell: when it goes quiet, look for a point.
+There is no music. What you hear is cut from field recordings:
 
-On an iPhone the game plays even with the silent switch on, like a music app. Settings can change that, and has separate volumes for effects and music.
+- **Guns:** 12 gauge shotguns recorded from behind the shooter, with the real roll of the shot across open ground, and real pump, lever, loading and hinge sounds. The smaller gauges are the same recordings, lightened.
+- **The place:** wind in tall grass, pines or moor, water lapping in the timber, songbirds and woodpeckers, and crickets as the light goes. Every so often something calls from far off.
+- **Quiet after a shot:** everything alive goes silent when you fire, then comes back over the next half minute.
+- **The dog:** pointing and flushing dogs wear a bell. When it goes quiet, look for a point.
 
-Sounds load from `sounds/` and `music/`, so serve the folder rather than opening `index.html` directly. Without the files the game falls back to simpler sounds made in the browser. To change one, edit `audio-src/sfx.py` or `audio-src/score.py` and run it (needs Python, numpy, scipy and ffmpeg):
+On an iPhone the game plays even with the silent switch on. Settings can change that.
 
-```
-python3 audio-src/sfx.py quack
-python3 audio-src/compose.py first-light
-```
+Some birds use stand-ins because no openly licensed recording was to hand: see [CREDITS.md](CREDITS.md), which lists every source. To swap one, put a new MP3 in `sounds/` under the same name.
+
+Sounds load from `sounds/`, so serve the folder rather than opening `index.html` directly. Without the files the game falls back to simpler sounds made in the browser. `audio-src/build.py` holds the recipe for every file.
 
 ## Code
 
-Plain JavaScript with no dependencies. Every model and texture is generated in code, and the sound files are made by the scripts in `audio-src/`. No recordings or outside assets are used.
+Plain JavaScript with no dependencies. Every model and texture is generated in code. The sounds are cut from openly licensed recordings listed in [CREDITS.md](CREDITS.md).
 
 | File | What it does |
 |---|---|
@@ -96,8 +98,8 @@ Plain JavaScript with no dependencies. Every model and texture is generated in c
 | `src/render.js` | Shaders and drawing |
 | `src/dog.js` | Dog behaviour and animation |
 | `src/game.js` | Player, bird flight, shooting, scoring |
-| `src/audio.js` | Sound loading, mixing, backdrops and music |
+| `src/audio.js` | Sound loading, mixing and the living backdrop |
 | `src/synth.js` | Stand-in sounds if the files cannot load |
-| `audio-src/` | Scripts that make the sound effects and music |
+| `audio-src/` | Recipes that cut the sounds from the source recordings |
 | `src/tilt.js` | Aiming by moving the phone |
 | `src/ui.js` | Menus, HUD, input |

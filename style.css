@@ -104,3 +104,6 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 .total { display: flex; align-items: baseline; gap: 12px; margin: 4px 0 10px; } .total b { font: 700 54px/1 var(--cond); } .total span { color: var(--mute); }
 input[type=range] { width: 100%; accent-color: var(--blaze); height: 30px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+.fine { font-size: 13px; opacity: .75; margin-top: 18px; }
+.fine a { color: inherit; }
