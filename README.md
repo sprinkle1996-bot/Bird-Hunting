@@ -60,13 +60,31 @@ Bag limits are set for a six-minute hunt. They are not real regulations.
 | Call ducks or geese | C | Call button |
 | Pause | Esc | Pause button |
 
-**Tilt to aim** is an on/off switch on the Region tab and in Settings, shown on touch devices. Turn and tilt the phone to swing the gun; dragging still works. iPhones ask for motion access the first time. Browsers only share motion data with `https` pages, so tilt works on GitHub Pages but not over a plain `http` address on your Wi-Fi.
+**Aim by moving the phone** is on the Region tab and in Settings, shown on touch devices.
+
+- **Tilt:** lean the phone the way you want the gun to go. Small leans aim; a bigger lean keeps turning until you level off.
+- **Point:** the phone acts like a window. Turn it to look around.
+
+Dragging still works in both. Settings has a live dot for checking the direction, a sensitivity slider and a left/right reverse. iPhones ask for motion access the first time. Browsers only share motion data with `https` pages, so this works on GitHub Pages but not over a plain `http` address on your Wi-Fi.
 
 Relaxed slows the birds and shows where to aim. Field helps a little. Purist uses full flight speeds with no help.
 
+## Sound
+
+Gunshots by gauge, each action's own clatter, footsteps by ground, wingbeats and calls by species, the dog, a backdrop for every region and five short pieces of music. Pointing and flushing dogs wear a bell: when it goes quiet, look for a point.
+
+On an iPhone the game plays even with the silent switch on, like a music app. Settings can change that, and has separate volumes for effects and music.
+
+Sounds load from `sounds/` and `music/`, so serve the folder rather than opening `index.html` directly. Without the files the game falls back to simpler sounds made in the browser. To change one, edit `audio-src/sfx.py` or `audio-src/score.py` and run it (needs Python, numpy, scipy and ffmpeg):
+
+```
+python3 audio-src/sfx.py quack
+python3 audio-src/compose.py first-light
+```
+
 ## Code
 
-Plain JavaScript with no dependencies. Every model, texture and sound is generated in code, so there are no asset files.
+Plain JavaScript with no dependencies. Every model and texture is generated in code, and the sound files are made by the scripts in `audio-src/`. No recordings or outside assets are used.
 
 | File | What it does |
 |---|---|
@@ -78,6 +96,8 @@ Plain JavaScript with no dependencies. Every model, texture and sound is generat
 | `src/render.js` | Shaders and drawing |
 | `src/dog.js` | Dog behaviour and animation |
 | `src/game.js` | Player, bird flight, shooting, scoring |
-| `src/audio.js` | Synthesised sound |
-| `src/tilt.js` | Tilt aiming |
+| `src/audio.js` | Sound loading, mixing, backdrops and music |
+| `src/synth.js` | Stand-in sounds if the files cannot load |
+| `audio-src/` | Scripts that make the sound effects and music |
+| `src/tilt.js` | Aiming by moving the phone |
 | `src/ui.js` | Menus, HUD, input |
